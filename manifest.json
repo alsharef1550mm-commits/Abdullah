@@ -1,0 +1,27 @@
+{
+  "name": "مكتبة القراءة",
+  "short_name": "مكتبتي",
+  "description": "تطبيق قراءة وترجمة مع مكتبة شخصية",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a1208",
+  "theme_color": "#2c1a0e",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["education", "books", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

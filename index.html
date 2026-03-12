@@ -1,0 +1,2611 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-visual"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="مكتبتي"/>
+<meta name="theme-color" content="#2c1a0e"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<title>مكتبة القراءة</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Amiri+Quran&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+
+<style>
+/* ===== CSS VARIABLES ===== */
+:root {
+  --parchment:   #f5edd8;
+  --parchment2:  #ede3c8;
+  --parchment3:  #e2d5b0;
+  --ink:         #1e1209;
+  --ink-light:   #3d2410;
+  --walnut:      #2c1a0e;
+  --mahogany:    #5c2e0a;
+  --gold:        #c8a84b;
+  --gold-light:  #e8c97a;
+  --gold-pale:   #f5e9c2;
+  --red-accent:  #8b2020;
+  --green-ok:    #1a5c2a;
+  --shadow-warm: 0 4px 24px rgba(44,26,14,0.22);
+  --shadow-card: 0 2px 12px rgba(44,26,14,0.14);
+  --radius:      12px;
+  --radius-sm:   7px;
+  --font-arabic: 'Noto Naskh Arabic', 'Amiri', serif;
+  --font-body:   'Amiri', serif;
+}
+
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  /* ── iOS Safari: لازم -webkit-fill-available عشان الـ height يكون صح ── */
+  height: 100%;
+  min-height: 100%;
+  height: -webkit-fill-available;
+  overflow: hidden;
+  overflow-x: hidden;
+  background: linear-gradient(180deg, #f0e8d0 0%, #f5edd8 15%);
+}
+body {
+  height: 100%;
+  min-height: 100%;
+  height: -webkit-fill-available;
+  overflow: hidden;
+  overflow-x: hidden;
+  background: linear-gradient(180deg, #f0e8d0 0%, #f5edd8 15%);
+  font-family: var(--font-arabic);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  overscroll-behavior-y: contain;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+}
+
+/* ===== APP SHELL ===== */
+#app {
+  /* يثبت على layout viewport — الكيبورد يتعامل معه الـ JS عبر --kb-h */
+  height: 100%;
+  min-height: 100%;
+  height: -webkit-fill-available;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f0e8d0 0%, #f5edd8 15%);
+}
+
+/* ===== SCREENS ===== */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  transform: translateY(12px);
+  background: linear-gradient(180deg, #f0e8d0 0%, #f5edd8 15%);
+}
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateY(0);
+  z-index: 1;
+}
+
+/* ===== HEADER ===== */
+.app-header {
+  background: linear-gradient(160deg, var(--walnut) 0%, #3d2010 100%);
+  padding: env(safe-area-inset-top, 0) 0 0;
+  flex-shrink: 0;
+  border-bottom: 2px solid var(--gold);
+  position: relative;
+}
+.app-header::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 10%;
+  right: 10%;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
+  border-radius: 2px;
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px 12px;
+  gap: 12px;
+}
+.app-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--gold);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.app-title-text {
+  font-family: 'Amiri', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold-light);
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+.app-subtitle {
+  font-size: 11px;
+  color: rgba(200,168,75,0.6);
+  font-family: var(--font-arabic);
+}
+
+/* ===== SCROLL AREA ===== */
+.scroll-area {
+  flex: 1;
+  min-height: 0;           /* ضروري عشان flex child يشتغل صح */
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: transparent;
+  padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 8px);
+  /* iOS: يخلّي الـ browser يعرف الحاوي الصحيح للـ scroll */
+  scroll-snap-type: none;
+}
+
+/* ===== SCREEN A – TABLE ===== */
+.section-label {
+  font-family: 'Amiri', serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mahogany);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.section-label::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  background: var(--gold);
+  border-radius: 2px;
+}
+
+.form-card {
+  background: var(--parchment);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--parchment3);
+  margin: 16px 16px 0;
+}
+
+.field-group {
+  margin-bottom: 18px;
+}
+.field-group:last-child { margin-bottom: 0; }
+
+.field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mahogany);
+  margin-bottom: 7px;
+  font-family: var(--font-arabic);
+}
+
+input[type="text"],
+input[type="url"],
+textarea {
+  width: 100%;
+  background: var(--parchment2);
+  border: 1.5px solid var(--parchment3);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-family: var(--font-arabic);
+  font-size: 15px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="text"]:focus,
+input[type="url"]:focus,
+textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(200,168,75,0.15);
+}
+input[type="text"],
+input[type="url"] {
+  scroll-margin-top: 8px;
+  scroll-margin-bottom: 8px;
+}
+textarea {
+  min-height: 160px;
+  resize: none;            /* iOS: resize handle يسبب مشاكل مع الكيبورد */
+  line-height: 1.7;
+  direction: auto;
+  /* scroll margins: يضمن إن الـ textarea يظهر فوق الكيبورد */
+  scroll-margin-top: 12px;
+  scroll-margin-bottom: 12px;
+}
+input::placeholder, textarea::placeholder {
+  color: rgba(62,36,16,0.38);
+}
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 13px 22px;
+  font-family: var(--font-arabic);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  -webkit-appearance: none;
+  touch-action: manipulation;
+  min-height: 48px;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--mahogany) 0%, #7a3c10 100%);
+  color: var(--gold-light);
+  box-shadow: 0 3px 12px rgba(92,46,10,0.35);
+  width: 100%;
+}
+.btn-primary:active { transform: scale(0.97); opacity: 0.9; }
+
+.btn-gold {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+  color: var(--walnut);
+  box-shadow: 0 2px 8px rgba(200,168,75,0.3);
+}
+.btn-gold:active { transform: scale(0.97); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--mahogany);
+  border: 1.5px solid var(--parchment3);
+}
+.btn-ghost:active { background: var(--parchment2); }
+
+.btn-danger {
+  background: transparent;
+  color: var(--red-accent);
+  border: 1.5px solid rgba(139,32,32,0.25);
+  padding: 8px 14px;
+  font-size: 13px;
+  min-height: 40px;
+}
+.btn-danger:active { background: rgba(139,32,32,0.08); }
+
+.btn-open {
+  background: linear-gradient(135deg, #2a4a1e 0%, #3d6e2a 100%);
+  color: #c8e8b0;
+  padding: 8px 14px;
+  font-size: 13px;
+  min-height: 40px;
+  box-shadow: 0 2px 6px rgba(42,74,30,0.3);
+}
+.btn-open:active { transform: scale(0.97); }
+
+.btn-back {
+  background: rgba(200,168,75,0.15);
+  color: var(--gold-light);
+  border: 1.5px solid rgba(200,168,75,0.3);
+  padding: 10px 16px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.btn-back:active { background: rgba(200,168,75,0.25); }
+
+/* ===== LIBRARY LIST ===== */
+.library-section {
+  padding: 16px;
+}
+.library-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: rgba(62,36,16,0.4);
+  font-size: 15px;
+  font-family: var(--font-arabic);
+}
+.library-empty .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+.book-card {
+  background: var(--parchment);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--parchment3);
+  border-right: 4px solid var(--gold);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.book-card-info {
+  flex: 1;
+  min-width: 0;
+}
+.book-card-title {
+  font-family: 'Amiri', serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.book-card-meta {
+  font-size: 12px;
+  color: rgba(62,36,16,0.5);
+  font-family: var(--font-arabic);
+}
+.book-card-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ===== SCREEN B – READING BOARD ===== */
+#screen-read .app-header .header-inner {
+  padding-bottom: 10px;
+}
+
+.reading-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1;
+}
+
+.article-title-area {
+  padding: 20px 20px 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.article-title-display {
+  font-family: 'Amiri', serif;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.4;
+  border-bottom: 2px solid var(--gold);
+  padding-bottom: 14px;
+  margin-bottom: 0;
+  position: relative;
+  transition: color 0.2s;
+}
+.article-title-display:active { color: var(--mahogany); }
+.title-tap-hint {
+  font-size: 11px;
+  color: rgba(92,46,10,0.45);
+  font-family: var(--font-arabic);
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ===== AUDIO PLAYER ===== */
+.audio-bar {
+  margin: 14px 16px 0;
+  background: var(--parchment);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  border: 1px solid var(--parchment3);
+  box-shadow: var(--shadow-card);
+  display: none;
+}
+.audio-bar.visible { display: block; }
+.audio-bar audio {
+  width: 100%;
+  height: 40px;
+  accent-color: var(--gold);
+}
+
+/* ===== TTS BAR ===== */
+/* ===== TTS BAR — Dark professional style ===== */
+.tts-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: #2a1a0a;
+  border-bottom: 2px solid var(--gold);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.tts-bar.tts-bar-active { display: flex; }
+.tts-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 32px;
+  padding: 0 12px;
+}
+.tts-current-word {
+  color: #c8a84b;
+  font-size: 13px;
+  font-family: inherit;
+  min-width: 60px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tts-progress-bar-wrap {
+  flex: 1;
+  height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+  position: relative;
+  cursor: pointer;
+  margin: 0 10px;
+}
+.tts-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #c8a84b, #e0c060);
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.15s linear;
+  pointer-events: none;
+}
+.tts-progress-input {
+  position: absolute;
+  inset: -8px 0;
+  width: 100%;
+  height: calc(100% + 16px);
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+  -webkit-appearance: none;
+}
+.tts-pct {
+  color: rgba(255,255,255,0.5);
+  font-size: 12px;
+  font-family: monospace;
+  min-width: 32px;
+  text-align: right;
+}
+.tts-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 8px;
+  flex-wrap: wrap;
+}
+.tts-speed-btns {
+  display: flex;
+  gap: 4px;
+  margin-left: 6px;
+}
+.tts-speed-btn {
+  padding: 4px 10px;
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.7);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tts-speed-btn:hover { background: rgba(255,255,255,0.18); }
+.tts-speed-btn.active {
+  background: var(--gold);
+  color: #2a1a0a;
+  border-color: var(--gold);
+  font-weight: 700;
+}
+.tts-speed-label {
+  color: rgba(255,255,255,0.4);
+  font-size: 11px;
+  margin-left: 8px;
+}
+.tts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: var(--gold);
+  color: #2a1a0a;
+  border: none;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tts-btn:hover { opacity: 0.9; }
+.tts-btn:active { transform: scale(0.97); }
+.tts-btn.speaking {
+  background: linear-gradient(135deg, #c8a84b, #b8943b);
+  animation: ttsPulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes ttsPulse { from { opacity: 1; } to { opacity: 0.8; } }
+.tts-btn-stop {
+  padding: 6px 12px;
+  background: rgba(200,60,60,0.8);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tts-btn-stop:hover { background: rgba(200,60,60,1); }
+.tts-btn-pause {
+  padding: 6px 12px;
+  background: rgba(255,255,255,0.12);
+  color: #c8a84b;
+  border: 1px solid rgba(200,168,75,0.3);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tts-btn-pause:hover { background: rgba(255,255,255,0.2); }
+.tts-equalizer {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+  margin-right: 4px;
+}
+.tts-eq-bar {
+  width: 3px;
+  background: #c8a84b;
+  border-radius: 1px;
+  animation: eqBounce 0.6s ease-in-out infinite alternate;
+}
+.tts-eq-bar:nth-child(1) { height: 6px; animation-delay: 0s; }
+.tts-eq-bar:nth-child(2) { height: 12px; animation-delay: 0.15s; }
+.tts-eq-bar:nth-child(3) { height: 8px; animation-delay: 0.3s; }
+.tts-eq-bar:nth-child(4) { height: 14px; animation-delay: 0.1s; }
+@keyframes eqBounce {
+  from { height: 3px; }
+  to { height: 16px; }
+}
+.tts-highlight {
+  background: rgba(200,168,75,0.3);
+  border-radius: 3px;
+  transition: background 0.15s;
+}
+.tts-word {
+  transition: background 0.1s, color 0.1s;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.tts-word-active {
+  background: var(--gold);
+  color: #fff;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.tts-word-spoken {
+  color: rgba(92,46,10,0.45);
+}
+
+/* ===== ARTICLE TEXT ===== */
+.article-content-wrap {
+  padding: 18px 16px 40px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.article-text {
+  font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+  font-size: 19px;
+  line-height: 1.95;
+  color: var(--ink);
+  background: var(--parchment);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--parchment3);
+  cursor: text;
+  word-break: break-word;
+  direction: rtl;
+  text-align: right;
+  -webkit-touch-callout: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.article-text .word,
+.article-text .tts-word {
+  -webkit-touch-callout: none;
+}
+.article-text.ltr-content {
+  direction: ltr;
+  text-align: left;
+}
+/* Paragraph and heading styles */
+.article-text .para {
+  margin: 0 0 0.85em 0;
+  text-indent: 0;
+}
+.article-text .para:last-child { margin-bottom: 0; }
+.article-text .para-heading {
+  font-family: 'Amiri', serif;
+  font-weight: 700;
+  font-size: 1.05em;
+  color: var(--mahogany);
+  margin: 1em 0 0.35em 0;
+  text-indent: 0 !important;
+  border-right: 3px solid var(--gold);
+  padding-right: 10px;
+}
+.article-text .para-heading:first-child { margin-top: 0; }
+.article-text .para-ornament {
+  text-align: center;
+  color: var(--gold);
+  opacity: 0.55;
+  margin: 0.5em 0;
+  font-size: 1.1em;
+  letter-spacing: 6px;
+  text-indent: 0 !important;
+}
+.article-text .para-separator {
+  border: none;
+  border-top: 1px solid var(--parchment3);
+  margin: 0.8em 0;
+}
+
+.word {
+  display: inline;
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 2px 0;
+  transition: background 0.15s;
+  /* larger touch target via pseudo elements handled in JS */
+}
+.word:hover {
+  background: rgba(200,168,75,0.2);
+}
+.word.tapped {
+  background: rgba(200,168,75,0.35);
+}
+
+/* ===== TOOLTIP ===== */
+#tooltip {
+  position: fixed;
+  z-index: 9999;
+  background: var(--walnut);
+  color: var(--parchment);
+  border: 1.5px solid var(--gold);
+  border-radius: 10px;
+  padding: 12px 16px;
+  max-width: min(320px, 88vw);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.2);
+  font-family: var(--font-arabic);
+  font-size: 16px;
+  line-height: 1.6;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.92) translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  direction: rtl;
+}
+#tooltip.visible {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: all;
+}
+#tooltip.above {
+  border-bottom: 3px solid var(--gold);
+}
+#tooltip.below {
+  border-top: 3px solid var(--gold);
+}
+.tooltip-original {
+  font-size: 13px;
+  color: var(--gold-light);
+  margin-bottom: 6px;
+  opacity: 0.8;
+  direction: auto;
+}
+.tooltip-translation {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--parchment);
+  direction: rtl;
+}
+.tooltip-loading {
+  color: var(--gold-light);
+  font-size: 14px;
+}
+.tooltip-close {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  background: none;
+  border: none;
+  color: rgba(200,168,75,0.5);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  direction: ltr;
+}
+.tooltip-close:active { color: var(--gold-light); }
+
+/* Pronunciation row */
+.tooltip-pronounce-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(200,168,75,0.2);
+}
+.btn-speak {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(200,168,75,0.15);
+  border: 1.5px solid rgba(200,168,75,0.4);
+  border-radius: 20px;
+  padding: 6px 14px;
+  color: var(--gold-light);
+  font-family: var(--font-arabic);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 34px;
+}
+.btn-speak:active { background: rgba(200,168,75,0.28); transform: scale(0.95); }
+.btn-speak.speaking {
+  background: rgba(200,168,75,0.28);
+  border-color: var(--gold-light);
+  animation: speakPulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes speakPulse {
+  from { box-shadow: 0 0 0 0 rgba(200,168,75,0.4); }
+  to   { box-shadow: 0 0 0 6px rgba(200,168,75,0); }
+}
+.speak-icon {
+  font-size: 15px;
+  line-height: 1;
+  display: inline-block;
+  transition: transform 0.15s;
+}
+.btn-speak.speaking .speak-icon {
+  animation: speakerWave 0.5s ease-in-out infinite alternate;
+}
+@keyframes speakerWave {
+  from { transform: scaleX(1);   }
+  to   { transform: scaleX(1.2); }
+}
+.phonetic-text {
+  font-family: 'Amiri', serif;
+  font-size: 12px;
+  color: rgba(200,168,75,0.65);
+  font-style: italic;
+  flex: 1;
+  text-align: left;
+  direction: ltr;
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btn-speak-ar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: rgba(200,168,75,0.08);
+  border: 1px dashed rgba(200,168,75,0.3);
+  border-radius: 16px;
+  padding: 5px 11px;
+  color: rgba(200,168,75,0.7);
+  font-family: var(--font-arabic);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+  min-height: 30px;
+  transition: background 0.15s;
+}
+.btn-speak-ar:active { background: rgba(200,168,75,0.2); }
+
+/* ===== SETTINGS PANEL ===== */
+.settings-panel {
+  background: var(--parchment);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin: 16px 16px 0;
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--parchment3);
+}
+.settings-panel summary {
+  font-family: var(--font-arabic);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--mahogany);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+.settings-panel summary::-webkit-details-marker { display: none; }
+.settings-inner { margin-top: 16px; }
+
+select {
+  width: 100%;
+  background: var(--parchment2);
+  border: 1.5px solid var(--parchment3);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  font-family: var(--font-arabic);
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235c2e0a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+  padding-left: 30px;
+}
+
+.test-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  align-items: center;
+}
+.test-result {
+  flex: 1;
+  font-size: 13px;
+  font-family: var(--font-arabic);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+.test-result.success {
+  background: rgba(26,92,42,0.12);
+  color: var(--green-ok);
+  border: 1px solid rgba(26,92,42,0.25);
+}
+.test-result.error {
+  background: rgba(139,32,32,0.08);
+  color: var(--red-accent);
+  border: 1px solid rgba(139,32,32,0.2);
+}
+.test-result.loading {
+  color: var(--mahogany);
+  opacity: 0.7;
+}
+
+/* ===== FLOATING TRANSLATE BUTTON ===== */
+#sel-translate-btn {
+  position: fixed;
+  z-index: 9998;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(135deg, var(--walnut) 0%, #3d2010 100%);
+  color: var(--gold-light);
+  border: 1.5px solid var(--gold);
+  border-radius: 24px;
+  padding: 10px 18px;
+  font-family: var(--font-arabic);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.2);
+  white-space: nowrap;
+  transition: transform 0.15s, opacity 0.15s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#sel-translate-btn.show {
+  display: flex;
+  animation: popIn 0.18s ease;
+}
+#sel-translate-btn:active {
+  transform: scale(0.95);
+  opacity: 0.85;
+}
+@keyframes popIn {
+  from { transform: scale(0.8) translateY(4px); opacity: 0; }
+  to   { transform: scale(1)   translateY(0);   opacity: 1; }
+}
+
+/* ===== TOAST ===== */
+#toast {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--walnut);
+  color: var(--gold-light);
+  border: 1px solid var(--gold);
+  padding: 12px 20px;
+  border-radius: 24px;
+  font-family: var(--font-arabic);
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 8888;
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 90vw;
+  text-align: center;
+}
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ===== DIVIDER ===== */
+.ornament {
+  text-align: center;
+  color: var(--gold);
+  font-size: 20px;
+  margin: 4px 0;
+  opacity: 0.6;
+  letter-spacing: 8px;
+}
+
+/* ===== READING HINT BAR ===== */
+.reading-hint {
+  background: rgba(200,168,75,0.1);
+  border-top: 1px solid rgba(200,168,75,0.2);
+  border-bottom: 1px solid rgba(200,168,75,0.2);
+  padding: 8px 16px;
+  font-size: 12px;
+  color: rgba(92,46,10,0.6);
+  font-family: var(--font-arabic);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* ===== MISC ===== */
+.mt8 { margin-top: 8px; }
+.mt12 { margin-top: 12px; }
+.mt16 { margin-top: 16px; }
+
+
+/* ===== RESPONSIVE & VIEWPORT STABILITY ===== */
+
+:root {
+  /* --kb-h = ارتفاع الكيبورد — يُحسب بالـ JS */
+  --kb-h: 0px;
+}
+
+/* #app يبقى بحجم layout viewport الكامل دائماً — لا يتقلص */
+#app {
+  height: 100%;
+  min-height: 100%;
+  height: -webkit-fill-available;
+  height: 100dvh;
+  min-height: 100dvh;
+}
+
+/* الشاشة تملأ #app كاملاً */
+.screen {
+  min-height: 0;
+}
+
+/* scroll-area يأخذ padding-bottom يساوي ارتفاع الكيبورد */
+.scroll-area {
+  min-height: 0;
+  padding-bottom: calc(env(safe-area-inset-bottom, 8px) + 8px + var(--kb-h));
+  scroll-padding-bottom: calc(8px + var(--kb-h));
+  transition: padding-bottom 0.15s ease;
+  background: transparent;
+}
+
+html.keyboard-open,
+body.keyboard-open,
+#app.keyboard-open,
+body.keyboard-open #app {
+  background: linear-gradient(180deg, #f0e8d0 0%, #f5edd8 15%);
+}
+
+/* عند فتح الكيبورد: textarea يتقلص عشان يسع الشاشة */
+body.keyboard-open textarea {
+  min-height: 80px;
+  max-height: clamp(80px, 28vh, 200px);
+  transition: max-height 0.15s ease;
+}
+
+img,
+audio,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  .header-inner {
+    padding: 12px 14px 10px;
+  }
+
+  .app-title-text {
+    font-size: 20px;
+  }
+
+  .form-card,
+  .settings-panel,
+  .audio-bar {
+    margin-left: 12px;
+    margin-right: 12px;
+    width: auto;
+  }
+
+  .library-section,
+  .article-content-wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .article-title-area {
+    padding: 16px 12px 0;
+  }
+
+  .article-title-display {
+    font-size: 22px;
+  }
+
+  .article-text {
+    font-size: 18px;
+    line-height: 1.9;
+    padding: 18px 16px;
+  }
+
+  .book-card {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .book-card-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .test-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tts-progress-row {
+    padding: 0 10px;
+  }
+
+  .tts-current-word {
+    min-width: 0;
+    max-width: 34vw;
+  }
+
+  .tts-controls-row {
+    gap: 8px;
+  }
+
+  .tts-speed-btns {
+    flex-wrap: wrap;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .tts-btn,
+  .tts-btn-stop,
+  .tts-btn-pause {
+    flex: 1 1 auto;
+  }
+
+  #tooltip {
+    max-width: min(92vw, 420px);
+  }
+
+  #toast {
+    white-space: normal;
+    width: min(92vw, 420px);
+  }
+}
+
+@media (min-width: 768px) {
+  .header-inner,
+  .form-card,
+  .settings-panel,
+  .audio-bar,
+  .library-section,
+  .article-title-area,
+  .article-content-wrap {
+    width: min(100%, 980px);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .library-section {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .article-title-area {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .article-content-wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+</style>
+</head>
+
+<body>
+<div id="app">
+
+  <!-- ═══════════════════════════════════
+       SCREEN A — طاولة القراءة
+  ════════════════════════════════════ -->
+  <div class="screen active" id="screen-table">
+
+    <div class="app-header">
+      <div class="header-inner">
+        <div class="app-logo">
+          <div class="logo-icon">📖</div>
+          <div>
+            <div class="app-title-text">مكتبة القراءة</div>
+            <div class="app-subtitle">اقرأ · ترجم · احفظ</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll-area">
+
+      <!-- Translation Settings -->
+      <div class="settings-panel" style="margin-top:16px;">
+        <details>
+          <summary>⚙️ &nbsp;إعدادات الترجمة</summary>
+          <div class="settings-inner">
+            <div class="field-group">
+              <label class="field-label">محرك الترجمة (يجرّب التالي تلقائياً عند الفشل)</label>
+              <select id="mirror-select">
+                <option value="groq">Groq AI ✅ — ترجمة ذكية بالسياق (مُوصى به)</option>
+                <option value="mymemory">MyMemory — احتياطي</option>
+                <option value="google">Google Translate — احتياطي</option>
+              </select>
+            </div>
+            <div class="test-row">
+              <button class="btn btn-gold" id="btn-test" style="flex-shrink:0;padding:10px 16px;font-size:13px;min-height:40px;">
+                اختبار الاتصال
+              </button>
+              <div class="test-result" id="test-result">—</div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Add Article Form -->
+      <div class="form-card">
+        <div class="section-label">إضافة مقالة جديدة</div>
+
+        <input type="hidden" id="inp-title"/>
+
+        <div class="field-group">
+          <label class="field-label" for="inp-body">نص المقالة *</label>
+          <textarea id="inp-body" placeholder="الصق المقالة كاملة هنا…&#10;&#10;يمكنك لصق العنوان مع النص في نفس الصندوق، وسيتم استخراج العنوان تلقائيًا من بداية المقالة."></textarea>
+        </div>
+        <div style="font-size:12px;color:rgba(92,46,10,0.68);margin-top:-8px;margin-bottom:14px;font-family:var(--font-arabic);">
+          سيتم إنشاء عنوان المقالة تلقائيًا من أول كلمات النص.
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="inp-audio">رابط ملف الصوت MP3 (اختياري)</label>
+          <input type="url" id="inp-audio" placeholder="https://example.com/audio.mp3" dir="ltr"/>
+        </div>
+
+        <button class="btn btn-primary mt12" id="btn-save">
+          💾 &nbsp;حفظ في المكتبة
+        </button>
+      </div>
+
+      <div class="ornament" style="margin-top:20px;">❧ ✦ ❧</div>
+
+      <!-- Library List -->
+      <div class="library-section">
+        <div class="section-label">المكتبة</div>
+        <div id="library-list">
+          <div class="library-empty">
+            <div class="empty-icon">📚</div>
+            <div>المكتبة فارغة<br/><small style="font-size:12px;opacity:0.7;">أضف مقالة أولى من أعلى</small></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end scroll-area -->
+  </div><!-- end screen-table -->
+
+
+  <!-- ═══════════════════════════════════
+       SCREEN B — لوحة القراءة
+  ════════════════════════════════════ -->
+  <div class="screen" id="screen-read">
+
+    <div class="app-header">
+      <div class="header-inner">
+        <button class="btn btn-back" id="btn-back">
+          ← رجوع
+        </button>
+        <div style="flex:1; text-align:center;">
+          <div class="app-title-text" style="font-size:16px;">لوحة القراءة</div>
+        </div>
+        <div style="width:80px;"></div>
+      </div>
+    </div>
+
+    <div class="reading-hint" id="reading-hint">
+      اضغط كلمة للترجمة · مسّح على جملة ← سيظهر زر "ترجمة" · اضغط العنوان لترجمته
+    </div>
+
+    <div class="scroll-area" id="read-scroll">
+
+      <!-- TTS Read Aloud Bar -->
+      <div class="tts-bar" id="tts-bar">
+        <!-- Progress row -->
+        <div class="tts-progress-row" id="tts-progress-row" style="display:none;">
+          <span class="tts-current-word" id="tts-current-word"></span>
+          <div class="tts-progress-bar-wrap">
+            <div class="tts-progress-bar" id="tts-progress-bar"></div>
+            <input type="range" class="tts-progress-input" id="tts-progress-input" min="0" max="100" value="0" step="0.1">
+          </div>
+          <span class="tts-pct" id="tts-pct">0%</span>
+        </div>
+        <!-- Controls row -->
+        <div class="tts-controls-row">
+          <button class="tts-btn" id="tts-play">
+            <span id="tts-play-icon">▶</span>
+            <span id="tts-play-label">قراءة المقال</span>
+          </button>
+          <button class="tts-btn-pause" id="tts-pause" style="display:none;">⏸ إيقاف مؤقت</button>
+          <button class="tts-btn-stop" id="tts-stop" style="display:none;">⏹ إيقاف</button>
+          <span class="tts-speed-label">السرعة:</span>
+          <div class="tts-speed-btns">
+            <button class="tts-speed-btn" data-speed="0.5">0.50x</button>
+            <button class="tts-speed-btn" data-speed="0.75">0.75x</button>
+            <button class="tts-speed-btn active" data-speed="0.9">0.9x</button>
+            <button class="tts-speed-btn" data-speed="1">1x</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio -->
+      <div class="audio-bar" id="audio-bar">
+        <audio id="audio-player" controls preload="none">
+          متصفحك لا يدعم تشغيل الصوت.
+        </audio>
+      </div>
+
+      <!-- Title -->
+      <div class="article-title-area" id="title-tap-area">
+        <div class="article-title-display" id="article-title-display"></div>
+        <div class="title-tap-hint">👆 اضغط العنوان لترجمته</div>
+      </div>
+
+      <!-- Body -->
+      <div class="article-content-wrap">
+        <div class="article-text" id="article-text" dir="rtl"></div>
+      </div>
+
+    </div><!-- end scroll-area -->
+  </div><!-- end screen-read -->
+
+</div><!-- end app -->
+
+<!-- Floating selection translate button -->
+<button id="sel-translate-btn" aria-label="ترجمة النص المحدد">
+  <span style="font-size:17px;">✦</span> ترجمة
+</button>
+
+<!-- Tooltip -->
+<div id="tooltip" role="tooltip" aria-live="polite">
+  <button class="tooltip-close" id="tooltip-close" aria-label="إغلاق">✕</button>
+  <div class="tooltip-original" id="tooltip-original"></div>
+  <div class="tooltip-translation" id="tooltip-translation"></div>
+  <!-- Pronunciation row -->
+  <div class="tooltip-pronounce-row" id="tooltip-pronounce-row" style="display:none;">
+    <button class="btn-speak" id="btn-speak-orig" title="نطق الكلمة الأصلية">
+      <span class="speak-icon">🔊</span>
+      <span id="speak-orig-label">نطق</span>
+    </button>
+    <span class="phonetic-text" id="phonetic-text"></span>
+    <button class="btn-speak-ar" id="btn-speak-ar" title="نطق الترجمة بالعربية" style="display:none;">
+      <span>🔊</span><span>عربي</span>
+    </button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════
+const $ = (sel, ctx = document) => ctx.querySelector(sel);
+const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
+
+function showToast(msg, duration = 2800) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function formatDate(ts) {
+  return new Date(ts).toLocaleDateString('ar-SA', {
+    year: 'numeric', month: 'short', day: 'numeric'
+  });
+}
+
+function detectLTR(text) {
+  const arabicCount = (text.match(/[\u0600-\u06FF]/g) || []).length;
+  const latinCount  = (text.match(/[a-zA-Z]/g) || []).length;
+  return latinCount > arabicCount;
+}
+
+// ═══════════════════════════════════════════════════════
+//  LIBRARY (localStorage)
+// ═══════════════════════════════════════════════════════
+const STORE_KEY = 'reading_library_v1';
+
+function loadLibrary() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveLibrary(lib) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(lib));
+}
+
+function getLibrary() { return loadLibrary(); }
+
+function addBook(title, body, audio) {
+  const lib = loadLibrary();
+  lib.unshift({ id: generateId(), title, body, audio, createdAt: Date.now() });
+  saveLibrary(lib);
+}
+
+function deleteBook(id) {
+  const lib = loadLibrary().filter(b => b.id !== id);
+  saveLibrary(lib);
+}
+
+function findBook(id) {
+  return loadLibrary().find(b => b.id === id);
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER LIBRARY
+// ═══════════════════════════════════════════════════════
+function renderLibrary() {
+  const lib = getLibrary();
+  const container = $('#library-list');
+
+  if (!lib.length) {
+    container.innerHTML = `
+      <div class="library-empty">
+        <div class="empty-icon">📚</div>
+        <div>المكتبة فارغة<br/><small style="font-size:12px;opacity:0.7;">أضف مقالة أولى من أعلى</small></div>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = lib.map(book => `
+    <div class="book-card" data-id="${book.id}">
+      <div class="book-card-info">
+        <div class="book-card-title">${escapeHtml(book.title)}</div>
+        <div class="book-card-meta">
+          ${formatDate(book.createdAt)}
+          ${book.audio ? ' &nbsp;·&nbsp; 🎵' : ''}
+          &nbsp;·&nbsp; ${wordCount(book.body)} كلمة
+        </div>
+      </div>
+      <div class="book-card-actions">
+        <button class="btn btn-open" data-action="open" data-id="${book.id}">فتح</button>
+        <button class="btn btn-danger" data-action="delete" data-id="${book.id}">حذف</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function wordCount(text) {
+  return (text || '').trim().split(/\s+/).filter(Boolean).length;
+}
+
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showScreen(id) {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  $(`#${id}`).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ═══════════════════════════════════════════════════════
+//  READING BOARD — word wrapping
+// ═══════════════════════════════════════════════════════
+// Escape HTML entities
+function escHtml(s) {
+  return s.replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+}
+
+// Wrap a single line of text into clickable word spans
+function wrapLine(line) {
+  const tokens = line.split(/(\s+)/);
+  return tokens.map(tok => {
+    if (!tok || /^\s+$/.test(tok)) return ' ';
+    const clean = escHtml(tok);
+    return `<span class="word" data-word="${clean}">${clean}</span>`;
+  }).join('').trim();
+}
+
+function wrapWords(rawText) {
+  // Normalize line endings, collapse 3+ blank lines → 2
+  const text = rawText
+    .replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  // Split into blocks separated by blank lines
+  const blocks = text.split(/\n{2,}/);
+  const html = [];
+
+  for (const block of blocks) {
+    const trimmed = block.trim();
+    if (!trimmed) continue;
+
+    // Ornamental separators (═══, ───, ***) → horizontal rule style
+    if (/^[═─*•✦❧\-]{3,}$/.test(trimmed.replace(/\s/g,''))) {
+      html.push('<p class="para-ornament">✦ ✦ ✦</p>');
+      continue;
+    }
+
+    // Split block into lines; each line in a block is part of same paragraph
+    const lines = trimmed.split('\n').map(l => l.trim()).filter(Boolean);
+
+    for (const line of lines) {
+      // Heading detection: starts with numbered prefix OR common Arabic section starters
+      const isHeading =
+        /^(أولاً|ثانياً|ثالثاً|رابعاً|خامساً|سادساً|سابعاً|ثامناً|تاسعاً|عاشراً)[\s:—\-]/.test(line) ||
+        /^[\d١٢٣٤٥٦٧٨٩][.)\-:]\s/.test(line) ||
+        /^[أ-ي]\)\s/.test(line) ||
+        (line.length < 70 && /[:—]$/.test(line) && !/[.،؟!]/.test(line.slice(0,-1)));
+
+      if (isHeading) {
+        html.push(`<p class="para-heading">${wrapLine(line)}</p>`);
+      } else {
+        html.push(`<p class="para">${wrapLine(line)}</p>`);
+      }
+    }
+  }
+
+  return html.join('');
+}
+
+let currentBook = null;
+
+function openBook(id) {
+  const book = findBook(id);
+  if (!book) return;
+  currentBook = { ...book, body: stripRepeatedTitleFromBody(book.title, book.body) };
+
+  // Title
+  const titleEl = $('#article-title-display');
+  titleEl.textContent = book.title;
+
+  // Direction detection
+  const safeBody = stripRepeatedTitleFromBody(book.title, book.body);
+  const isLTR = detectLTR(safeBody);
+  const textEl = $('#article-text');
+  textEl.innerHTML = wrapWords(safeBody);
+  if (isLTR) {
+    textEl.classList.add('ltr-content');
+    textEl.dir = 'ltr';
+  } else {
+    textEl.classList.remove('ltr-content');
+    textEl.dir = 'rtl';
+  }
+
+  // Audio
+  const audioBar = $('#audio-bar');
+  const audioPlayer = $('#audio-player');
+  if (book.audio && book.audio.trim()) {
+    audioPlayer.src = book.audio.trim();
+    audioBar.classList.add('visible');
+  } else {
+    audioPlayer.src = '';
+    audioBar.classList.remove('visible');
+  }
+
+  // Reset scroll
+  $('#read-scroll').scrollTop = 0;
+  hideTooltip();
+  showScreen('screen-read');
+}
+
+// ═══════════════════════════════════════════════════════
+//  API ROUTING
+// ═══════════════════════════════════════════════════════
+function resolveApiUrl(name) {
+  const host = (location.hostname || '').toLowerCase();
+  if (host.includes('netlify.app')) return `/.netlify/functions/${name}`;
+  return `/api/${name}`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  TRANSLATION
+// ═══════════════════════════════════════════════════════
+function getEngine() {
+  return $('#mirror-select').value; // "mymemory" | "lingva" | "google"
+}
+
+async function translate(text) {
+  const res = await fetch(resolveApiUrl('translate'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: text.trim(),
+      source: 'auto',
+      target: 'ar',
+      engine: getEngine()
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    const detail = data.details ? data.details.slice(0,2).join(' | ') : '';
+    throw new Error((data.error || 'فشل في الاتصال') + (detail ? ': ' + detail : ''));
+  }
+  return data.translatedText;
+}
+
+// ═══════════════════════════════════════════════════════
+//  TOOLTIP
+// ═══════════════════════════════════════════════════════
+const tooltip  = $('#tooltip');
+const tipOrig  = $('#tooltip-original');
+const tipTrans = $('#tooltip-translation');
+
+let tooltipVisible = false;
+let _currentSpeakText = '';
+let _currentTranslation = '';
+
+// ═══════════════════════════════════════════════════════
+//  TTS — Web Speech API (works on iPad Safari)
+// ═══════════════════════════════════════════════════════
+function detectLang(text) {
+  const arabicChars = (text.match(/[\u0600-\u06FF]/g) || []).length;
+  const total = text.trim().length;
+  return arabicChars / total > 0.4 ? 'ar' : 'en';
+}
+
+function getBestVoice(lang) {
+  const voices = speechSynthesis.getVoices();
+  // Prefer enhanced/premium voices
+  const pref = voices.find(v => v.lang.startsWith(lang) && v.localService);
+  return pref || voices.find(v => v.lang.startsWith(lang)) || null;
+}
+
+let _wordAudio = null;
+async function speakText(text, lang, btnEl) {
+  // Stop any current word audio
+  if (_wordAudio) { _wordAudio.pause(); _wordAudio.src = ''; _wordAudio = null; }
+  speechSynthesis.cancel();
+
+  if (btnEl) btnEl.classList.add('speaking');
+
+  try {
+    const voice = lang === 'ar' ? 'ar-SA-ZariyahNeural' : 'en-US-AriaNeural';
+    const res = await fetch(resolveApiUrl('tts'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, voice })
+    });
+    if (!res.ok) throw new Error('TTS failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    _wordAudio = new Audio(url);
+    _wordAudio.onended = _wordAudio.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (btnEl) btnEl.classList.remove('speaking');
+      _wordAudio = null;
+    };
+    await _wordAudio.play();
+  } catch (e) {
+    // Fallback to Web Speech API
+    if ('speechSynthesis' in window) {
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang = lang === 'ar' ? 'ar-SA' : 'en-US';
+      utt.rate = 0.88;
+      const v = getBestVoice(utt.lang.split('-')[0]);
+      if (v) utt.voice = v;
+      if (btnEl) utt.onend = utt.onerror = () => btnEl.classList.remove('speaking');
+      speechSynthesis.speak(utt);
+    } else {
+      if (btnEl) btnEl.classList.remove('speaking');
+    }
+  }
+}
+
+// Simple IPA-style phonetic hint for common English patterns (client-side, no API)
+function buildPhonetic(text, lang) {
+  if (lang === 'ar') return ''; // Arabic script is already phonetic enough
+  const word = text.trim().toLowerCase().replace(/[^a-z]/g, '');
+  if (!word || word.length > 18) return '';
+
+  // Very lightweight phoneme hints for common endings/patterns
+  const rules = [
+    [/tion$/, 'ʃən'], [/sion$/, 'ʒən'], [/ous$/, 'əs'],
+    [/ing$/, 'ɪŋ'], [/ed$/, 'd'], [/er$/, 'ər'], [/est$/, 'ɪst'],
+    [/ly$/, 'li'], [/ful$/, 'fʊl'], [/less$/, 'ləs'],
+    [/ness$/, 'nəs'], [/ment$/, 'mənt'], [/ity$/, 'ɪti'],
+    [/ive$/, 'ɪv'], [/ize$/, 'aɪz'], [/ise$/, 'aɪz'],
+    [/ph/, 'f'], [/gh$/, ''], [/ght$/, 't'],
+    [/ck$/, 'k'], [/^kn/, 'n'], [/^wr/, 'r'],
+    [/qu/, 'kw'], [/^ps/, 's'], [/^pt/, 't'],
+  ];
+
+  let phonetic = word;
+  for (const [re, rep] of rules) phonetic = phonetic.replace(re, rep);
+
+  // Syllable count estimate
+  const vowelGroups = word.match(/[aeiouy]+/gi) || [];
+  const syllables = Math.max(1, vowelGroups.length);
+
+  if (phonetic === word) return `(${syllables} مقطع)`; // nothing changed, just show syllables
+  return `/${phonetic}/`;
+}
+
+function showTooltipAt(anchorRect, originalText, translationPromise) {
+  _currentSpeakText = originalText;
+  _currentTranslation = '';
+
+  tipOrig.textContent = originalText.length > 60
+    ? originalText.slice(0,57) + '…'
+    : originalText;
+  tipTrans.innerHTML = '<span class="tooltip-loading">⏳ جارٍ الترجمة…</span>';
+
+  // Pronunciation row — show immediately
+  const pronounceRow = $('#tooltip-pronounce-row');
+  const phonEl = $('#phonetic-text');
+  const btnSpeakOrig = $('#btn-speak-orig');
+  const btnSpeakAr = $('#btn-speak-ar');
+  const speakLabel = $('#speak-orig-label');
+
+  const origLang = detectLang(originalText);
+  speakLabel.textContent = origLang === 'ar' ? 'نطق عربي' : 'نطق';
+  phonEl.textContent = buildPhonetic(originalText, origLang);
+  btnSpeakAr.style.display = 'none';
+  pronounceRow.style.display = 'flex';
+
+  tooltip.classList.remove('above','below');
+  tooltip.classList.add('visible');
+  tooltipVisible = true;
+
+  positionTooltip(anchorRect);
+
+  translationPromise.then(result => {
+    _currentTranslation = result;
+    tipTrans.textContent = result;
+    // Show Arabic TTS button only if original is not Arabic
+    if (origLang !== 'ar') btnSpeakAr.style.display = 'flex';
+    positionTooltip(anchorRect);
+  }).catch(err => {
+    tipTrans.innerHTML = `<span style="color:#e88;">⚠️ ${err.message || 'خطأ في الترجمة'}</span>`;
+  });
+}
+
+function positionTooltip(anchorRect) {
+  tooltip.style.left = '-9999px';
+  tooltip.style.top  = '-9999px';
+
+  const TW = tooltip.offsetWidth  || 280;
+  const TH = tooltip.offsetHeight || 80;
+  const VP_W = window.innerWidth;
+  const VP_H = window.innerHeight;
+  const MARGIN = 10;
+
+  // Preferred: below anchor
+  let top  = anchorRect.bottom + 10;
+  let left = anchorRect.left + (anchorRect.width - TW) / 2;
+  let placement = 'below';
+
+  if (top + TH + MARGIN > VP_H) {
+    // Place above
+    top = anchorRect.top - TH - 10;
+    placement = 'above';
+  }
+  if (top < MARGIN) top = MARGIN;
+
+  // Horizontal clamp
+  if (left + TW + MARGIN > VP_W) left = VP_W - TW - MARGIN;
+  if (left < MARGIN) left = MARGIN;
+
+  tooltip.classList.toggle('above', placement === 'above');
+  tooltip.classList.toggle('below', placement === 'below');
+  tooltip.style.top  = top  + 'px';
+  tooltip.style.left = left + 'px';
+}
+
+function hideTooltip() {
+  tooltip.classList.remove('visible','above','below');
+  tooltipVisible = false;
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  const pronounceRow = $('#tooltip-pronounce-row');
+  if (pronounceRow) pronounceRow.style.display = 'none';
+}
+
+$('#tooltip-close').addEventListener('click', () => {
+  speechSynthesis && speechSynthesis.cancel();
+  hideTooltip();
+});
+
+// Speak original text
+$('#btn-speak-orig').addEventListener('click', function(e) {
+  e.stopPropagation();
+  const lang = detectLang(_currentSpeakText);
+  speakText(_currentSpeakText, lang, this);
+});
+$('#btn-speak-orig').addEventListener('touchend', function(e) {
+  e.preventDefault(); e.stopPropagation();
+  const lang = detectLang(_currentSpeakText);
+  speakText(_currentSpeakText, lang, this);
+}, { passive: false });
+
+// Speak Arabic translation
+$('#btn-speak-ar').addEventListener('click', function(e) {
+  e.stopPropagation();
+  if (_currentTranslation) speakText(_currentTranslation, 'ar', this);
+});
+$('#btn-speak-ar').addEventListener('touchend', function(e) {
+  e.preventDefault(); e.stopPropagation();
+  if (_currentTranslation) speakText(_currentTranslation, 'ar', this);
+}, { passive: false });
+
+// ═══════════════════════════════════════════════════════
+//  FULL ARTICLE TTS — Edge TTS + Word Tracking + Progress Bar
+// ═══════════════════════════════════════════════════════
+(function() {
+  const ttsPlayBtn = $('#tts-play');
+  const ttsPauseBtn = $('#tts-pause');
+  const ttsStopBtn = $('#tts-stop');
+  const ttsPlayIcon = $('#tts-play-icon');
+  const ttsPlayLabel = $('#tts-play-label');
+  const progressRow = $('#tts-progress-row');
+  const progressBar = $('#tts-progress-bar');
+  const progressInput = $('#tts-progress-input');
+  const ttsPct = $('#tts-pct');
+  const ttsCurrentWord = $('#tts-current-word');
+
+  let ttsActive = false;
+  let ttsPaused = false;
+  let ttsSpeed = 0.9;
+  let originalHTML = '';
+  let currentAudio = null;
+  let highlightTimer = null;
+  let allWords = [];
+  let wordTimings = [];
+
+  // Split text into chunks (max ~500 chars, break at sentence boundaries)
+  function splitTextIntoChunks(text, maxLen = 500) {
+    const sentences = text.match(/[^.!?。؟!]+[.!?。؟!]*/g) || [text];
+    const chunks = [];
+    let current = '';
+    for (const s of sentences) {
+      if ((current + s).length > maxLen && current.length > 0) {
+        chunks.push(current.trim());
+        current = s;
+      } else {
+        current += s;
+      }
+    }
+    if (current.trim()) chunks.push(current.trim());
+    return chunks.length ? chunks : [text];
+  }
+
+  // Fetch audio from Edge TTS (single chunk)
+  async function fetchTTSChunk(text, voice) {
+    const res = await fetch(resolveApiUrl('tts'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, voice })
+    });
+    if (!res.ok) throw new Error('TTS request failed');
+    return await res.blob();
+  }
+
+  // Fetch all chunks and combine into one audio blob
+  async function fetchTTSAudio(text, voice) {
+    const chunks = splitTextIntoChunks(text);
+    if (chunks.length === 1) {
+      const blob = await fetchTTSChunk(chunks[0], voice);
+      return URL.createObjectURL(blob);
+    }
+    const blobs = [];
+    for (const chunk of chunks) {
+      const blob = await fetchTTSChunk(chunk, voice);
+      blobs.push(blob);
+    }
+    const combined = new Blob(blobs, { type: 'audio/mpeg' });
+    return URL.createObjectURL(combined);
+  }
+
+  function wrapWords(articleEl) {
+    const weightedSteps = [];
+    let wordIdx = 0;
+
+    const estimateWordWeight = (token) => {
+      const clean = token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+      const len = clean.length || token.length || 1;
+      let weight = 0.9 + Math.min(len, 14) * 0.16;
+
+      if (/[,،؛:]$/.test(token)) weight += 0.75;
+      if (/[.!?؟…]$/.test(token)) weight += 1.65;
+      if (/[-—]$/.test(token)) weight += 0.35;
+      if (/['")\]”]$/.test(token) && /[.!?؟…]['")\]”]?$/.test(token)) weight += 0.25;
+
+      return weight;
+    };
+
+    const paragraphs = Array.from(articleEl.querySelectorAll('p'));
+    allWords = [];
+
+    paragraphs.forEach((paragraph, paragraphIndex) => {
+      const words = Array.from(paragraph.querySelectorAll('.word'));
+      words.forEach(wordEl => {
+        wordEl.classList.add('tts-word');
+        wordEl.dataset.wordIdx = String(wordIdx);
+        allWords.push(wordEl);
+        weightedSteps.push(estimateWordWeight(wordEl.textContent || ''));
+        wordIdx++;
+      });
+
+      if (words.length) {
+        const lineBreaks = paragraph.querySelectorAll('br').length;
+        if (lineBreaks) weightedSteps[weightedSteps.length - 1] += lineBreaks * 0.95;
+        if (paragraphIndex < paragraphs.length - 1) weightedSteps[weightedSteps.length - 1] += 1.45;
+      }
+    });
+
+    const totalWeight = weightedSteps.reduce((sum, weight) => sum + weight, 0) || 1;
+    let cumulative = 0;
+    wordTimings = weightedSteps.map(weight => {
+      cumulative += weight / totalWeight;
+      return Math.min(cumulative, 1);
+    });
+  }
+
+  function prepareNarrationText(text) {
+
+    return String(text || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/\n\s*\n+/g, ' ... ')
+      .replace(/\n+/g, ' ')
+      .replace(/([.!?؟])(["')\]\u201D\u2019]*)\s*/g, '$1$2  ')
+      .replace(/([،,:;؛])\s*/g, '$1 ')
+      .replace(/\s{3,}/g, '  ')
+      .trim();
+  }
+
+  function highlightWordAt(progress) {
+    let idx = wordTimings.findIndex(t => progress < t);
+    if (idx === -1) idx = allWords.length - 1;
+
+    allWords.forEach((w, i) => {
+      w.classList.remove('tts-word-active');
+      if (i < idx) w.classList.add('tts-word-spoken');
+      else w.classList.remove('tts-word-spoken');
+    });
+
+    if (allWords[idx]) {
+      allWords[idx].classList.add('tts-word-active');
+      allWords[idx].classList.remove('tts-word-spoken');
+      ttsCurrentWord.textContent = allWords[idx].textContent;
+      const rect = allWords[idx].getBoundingClientRect();
+      const scrollArea = $('#read-scroll');
+      const scrollRect = scrollArea.getBoundingClientRect();
+      if (rect.bottom > scrollRect.bottom - 60 || rect.top < scrollRect.top + 60) {
+        allWords[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }
+
+  function startTracking(audio) {
+    function tick() {
+      if (!ttsActive || !audio) return;
+      if (!audio.paused && audio.duration) {
+        const progress = audio.currentTime / audio.duration;
+        highlightWordAt(progress);
+        const pct = Math.min(progress * 100, 100);
+        progressBar.style.width = pct + '%';
+        progressInput.value = pct;
+        ttsPct.textContent = Math.round(pct) + '%';
+      }
+      highlightTimer = requestAnimationFrame(tick);
+    }
+    highlightTimer = requestAnimationFrame(tick);
+  }
+
+  async function startTTS() {
+    const articleEl = $('#article-text');
+    const rawText = (articleEl.innerText || articleEl.textContent || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    if (!rawText) { showToast('لا يوجد نص للقراءة'); return; }
+
+    originalHTML = articleEl.innerHTML;
+
+    ttsPlayBtn.classList.add('speaking');
+    ttsPlayIcon.textContent = '⏳';
+    ttsPlayLabel.textContent = 'جارٍ تحميل الصوت...';
+    ttsPlayBtn.disabled = true;
+
+    try {
+      const ttsText = prepareNarrationText(rawText);
+
+      const lang = detectLang(rawText);
+      const voice = lang === 'ar' ? 'ar-SA-ZariyahNeural' : 'en-US-AriaNeural';
+
+      wrapWords(articleEl);
+      const audioUrl = await fetchTTSAudio(ttsText, voice);
+
+      ttsActive = true;
+      ttsPaused = false;
+
+      currentAudio = new Audio(audioUrl);
+      currentAudio.playbackRate = ttsSpeed;
+
+      currentAudio.onended = () => {
+        URL.revokeObjectURL(audioUrl);
+        allWords.forEach(w => { w.classList.add('tts-word-spoken'); w.classList.remove('tts-word-active'); });
+        progressBar.style.width = '100%';
+        ttsPct.textContent = '100%';
+        setTimeout(() => stopTTS(), 500);
+      };
+      currentAudio.onerror = () => {
+        URL.revokeObjectURL(audioUrl);
+        showToast('خطأ في تشغيل الصوت');
+        stopTTS();
+      };
+
+      ttsPlayBtn.disabled = false;
+      ttsPlayIcon.textContent = '';
+      ttsPlayLabel.innerHTML = '<span class="tts-equalizer"><span class="tts-eq-bar"></span><span class="tts-eq-bar"></span><span class="tts-eq-bar"></span><span class="tts-eq-bar"></span></span> قراءة متزامنة مع...';
+      ttsPauseBtn.style.display = 'inline-flex';
+      ttsStopBtn.style.display = 'inline-flex';
+      progressRow.style.display = 'flex';
+
+      await currentAudio.play();
+      startTracking(currentAudio);
+
+    } catch (err) {
+      showToast('خطأ: ' + (err.message || 'حاول مرة أخرى'));
+      if (originalHTML) { articleEl.innerHTML = originalHTML; originalHTML = ''; }
+      resetUI();
+    }
+  }
+
+  function resetUI() {
+    ttsPlayBtn.disabled = false;
+    ttsPlayBtn.classList.remove('speaking');
+    ttsPlayIcon.textContent = '▶';
+    ttsPlayLabel.textContent = 'قراءة المقال';
+    ttsPauseBtn.style.display = 'none';
+    ttsStopBtn.style.display = 'none';
+    progressRow.style.display = 'none';
+    progressBar.style.width = '0%';
+    progressInput.value = 0;
+    ttsPct.textContent = '0%';
+    ttsCurrentWord.textContent = '';
+  }
+
+  function pauseTTS() {
+    if (!ttsActive) return;
+    if (ttsPaused) {
+      ttsPaused = false;
+      ttsPauseBtn.innerHTML = '⏸ إيقاف مؤقت';
+      if (currentAudio && currentAudio.paused) {
+        currentAudio.play();
+        startTracking(currentAudio);
+      }
+    } else {
+      ttsPaused = true;
+      ttsPauseBtn.innerHTML = '▶ استئناف';
+      if (highlightTimer) cancelAnimationFrame(highlightTimer);
+      if (currentAudio && !currentAudio.paused) currentAudio.pause();
+    }
+  }
+
+  function stopTTS() {
+    ttsActive = false;
+    ttsPaused = false;
+    if (highlightTimer) cancelAnimationFrame(highlightTimer);
+    if (currentAudio) { currentAudio.pause(); currentAudio.src = ''; currentAudio = null; }
+    allWords.forEach(w => { w.classList.remove('tts-word-active', 'tts-word-spoken'); });
+
+    if (originalHTML) {
+      const articleEl = $('#article-text');
+      articleEl.innerHTML = originalHTML;
+      originalHTML = '';
+    } else if (currentBook) {
+      const articleEl = $('#article-text');
+      articleEl.innerHTML = wrapWords(currentBook.body || '');
+    }
+
+    resetUI();
+    ttsPauseBtn.innerHTML = '⏸ إيقاف مؤقت';
+  }
+
+  // Progress bar seeking
+  progressInput.addEventListener('input', () => {
+    if (!currentAudio || !currentAudio.duration) return;
+    const pct = parseFloat(progressInput.value);
+    currentAudio.currentTime = (pct / 100) * currentAudio.duration;
+    progressBar.style.width = pct + '%';
+    ttsPct.textContent = Math.round(pct) + '%';
+    highlightWordAt(pct / 100);
+  });
+
+  ttsPlayBtn.addEventListener('click', () => {
+    if (ttsActive) stopTTS();
+    else startTTS();
+  });
+  ttsPauseBtn.addEventListener('click', pauseTTS);
+  ttsStopBtn.addEventListener('click', stopTTS);
+
+  // Speed buttons
+  $$('.tts-speed-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ttsSpeed = parseFloat(btn.dataset.speed);
+      $$('.tts-speed-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (currentAudio) currentAudio.playbackRate = ttsSpeed;
+    });
+  });
+
+  $('#btn-back').addEventListener('click', stopTTS);
+})();
+
+// ═══════════════════════════════════════════════════════
+//  TOUCH INTERACTION — word tap + drag-select (iOS-safe)
+// ═══════════════════════════════════════════════════════
+
+const selBtn = $('#sel-translate-btn');
+let selBtnText = '';
+let selBtnRect = null;
+
+// ── Floating selection button: position & show ─────────
+function showSelBtn(selectedText, rect) {
+  selBtnText = selectedText;
+  selBtnRect = rect;
+
+  const MARGIN = 10;
+  const btnW   = 120; // approx width
+  const btnH   = 44;
+
+  // Prefer above the selection, fallback below
+  let top  = rect.top - btnH - 12;
+  if (top < MARGIN) top = rect.bottom + 10;
+
+  let left = rect.left + (rect.width - btnW) / 2;
+  if (left < MARGIN) left = MARGIN;
+  if (left + btnW + MARGIN > window.innerWidth) left = window.innerWidth - btnW - MARGIN;
+
+  selBtn.style.top  = top  + 'px';
+  selBtn.style.left = left + 'px';
+  selBtn.classList.add('show');
+}
+
+function hideSelBtn() {
+  selBtn.classList.remove('show');
+  selBtnText = '';
+  selBtnRect = null;
+}
+
+// ── selectionchange — fires reliably on iOS Safari ─────
+// This is the key fix: we do NOT rely on touchend timing.
+// iOS Safari fires selectionchange after the user finishes
+// dragging the selection handles and lifts their finger.
+let selChangeTimer = null;
+
+document.addEventListener('selectionchange', () => {
+  // Only act when reading screen is active
+  if (!$('#screen-read').classList.contains('active')) return;
+
+  clearTimeout(selChangeTimer);
+  selChangeTimer = setTimeout(() => {
+    const sel = window.getSelection();
+    const text = sel ? sel.toString().trim() : '';
+
+    if (text.length > 1) {
+      // Check the selection is inside the article
+      try {
+        const range = sel.getRangeAt(0);
+        const articleEl = $('#article-text');
+        if (!articleEl.contains(range.commonAncestorContainer)) {
+          hideSelBtn();
+          return;
+        }
+        const rect = range.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) { hideSelBtn(); return; }
+        showSelBtn(text, rect);
+        // لا نمسح التحديد هنا؛ مسحه كان يخفي زر ترجمة الجملة مباشرة على iOS.
+        // سنترك التحديد قائمًا حتى يضغط المستخدم زر الترجمة البني.
+      } catch { hideSelBtn(); }
+    } else {
+      hideSelBtn();
+    }
+  }, 80); // 80ms debounce — enough for iOS to stabilize selection rect
+});
+
+// ── Floating button tap → translate ───────────────────
+selBtn.addEventListener('touchend', function(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (!selBtnText) return;
+  const text = selBtnText;
+  const rect = selBtnRect;
+  hideSelBtn();
+  // Clear browser selection so it doesn't interfere with tooltip
+  try { window.getSelection().removeAllRanges(); } catch {}
+  showTooltipAt(rect, text, translate(text));
+}, { passive: false });
+
+selBtn.addEventListener('click', function(e) {
+  e.stopPropagation();
+  if (!selBtnText) return;
+  const text = selBtnText;
+  const rect = selBtnRect;
+  hideSelBtn();
+  try { window.getSelection().removeAllRanges(); } catch {}
+  showTooltipAt(rect, text, translate(text));
+});
+
+// ── Word tap (single tap on a .word span) ─────────────
+let tapStartX = 0, tapStartY = 0, tapStartTime = 0, tapMoved = false;
+const TAP_MOVE_LIMIT = 8;
+const TAP_MS = 400;
+
+$('#article-text').addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  tapStartX = t.clientX;
+  tapStartY = t.clientY;
+  tapStartTime = Date.now();
+  tapMoved = false;
+}, { passive: true });
+
+$('#article-text').addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  if (Math.abs(t.clientX - tapStartX) > TAP_MOVE_LIMIT ||
+      Math.abs(t.clientY - tapStartY) > TAP_MOVE_LIMIT) {
+    tapMoved = true;
+  }
+}, { passive: true });
+
+$('#article-text').addEventListener('touchend', function(e) {
+  // If a selection is building, let selectionchange handle it
+  const sel = window.getSelection();
+  const selText = sel ? sel.toString().trim() : '';
+  if (selText.length > 1) return; // selection in progress — do nothing
+
+  if (tapMoved) return; // was a scroll
+  if (Date.now() - tapStartTime > TAP_MS) return; // too slow = long-press for selection
+
+  const t = e.changedTouches[0];
+
+  // Hide floating button if visible
+  if (selBtn.classList.contains('show')) {
+    hideSelBtn();
+    try { window.getSelection().removeAllRanges(); } catch {}
+    return;
+  }
+
+  // Hide tooltip if visible
+  if (tooltipVisible) {
+    hideTooltip();
+    return;
+  }
+
+  // Find tapped word
+  setTimeout(() => {
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if (!el) return;
+    const wordEl = el.closest ? el.closest('.word') : null;
+    if (wordEl) {
+      $$('.word.tapped').forEach(w => w.classList.remove('tapped'));
+      wordEl.classList.add('tapped');
+      const rect = wordEl.getBoundingClientRect();
+      const word = wordEl.dataset.word || wordEl.textContent.trim();
+      showTooltipAt(rect, word, translate(word));
+    }
+  }, 50);
+}, { passive: true });
+
+// ── Desktop mouse click (for testing) ─────────────────
+$('#article-text').addEventListener('click', function(e) {
+  if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+
+  const sel = window.getSelection();
+  const selected = sel ? sel.toString().trim() : '';
+  if (selected.length > 1) {
+    try {
+      const range = sel.getRangeAt(0);
+      const rect  = range.getBoundingClientRect();
+      sel.removeAllRanges();
+      showTooltipAt(rect, selected, translate(selected));
+    } catch {}
+    return;
+  }
+
+  const el = e.target.closest('.word');
+  if (el) {
+    $$('.word.tapped').forEach(w => w.classList.remove('tapped'));
+    el.classList.add('tapped');
+    const rect = el.getBoundingClientRect();
+    const word = el.dataset.word || el.textContent.trim();
+    showTooltipAt(rect, word, translate(word));
+  } else if (tooltipVisible) {
+    hideTooltip();
+  }
+});
+
+// Hide selBtn on scroll
+$('#read-scroll').addEventListener('scroll', () => {
+  hideSelBtn();
+}, { passive: true });
+
+// ═══════════════════════════════════════════════════════
+//  TITLE TAP
+// ═══════════════════════════════════════════════════════
+$('#title-tap-area').addEventListener('click', function() {
+  if (!currentBook) return;
+  const title = currentBook.title;
+  const rect = $('#article-title-display').getBoundingClientRect();
+  showTooltipAt(rect, title, translate(title));
+});
+
+$('#title-tap-area').addEventListener('touchend', function(e) {
+  if (isDragging) return;
+  e.preventDefault();
+  if (!currentBook) return;
+  const title = currentBook.title;
+  const rect = $('#article-title-display').getBoundingClientRect();
+  showTooltipAt(rect, title, translate(title));
+}, { passive: false });
+
+// ═══════════════════════════════════════════════════════
+//  FORM — SAVE BOOK
+// ═══════════════════════════════════════════════════════
+function normalizeComparableLine(text) {
+  return String(text || '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/["'“”‘’`]+/g, '')
+    .replace(/[.،,:;؛!?؟…]+$/g, '')
+    .replace(/^[-–—•*#\d.\)\]]+\s*/, '')
+    .replace(/[|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function extractTitleAndBody(rawBody) {
+  const normalized = String(rawBody || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  if (!normalized) return { title: '', body: '' };
+
+  const lines = normalized.split('\n');
+  const firstNonEmptyIndex = lines.findIndex(line => line.trim());
+  if (firstNonEmptyIndex === -1) return { title: '', body: normalized };
+
+  const rawTitle = lines[firstNonEmptyIndex]
+    .replace(/^[-–—•*#\d.\)\]]+\s*/, '')
+    .replace(/[|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const comparableTitle = normalizeComparableLine(rawTitle);
+  const bodyLines = lines.slice(firstNonEmptyIndex + 1);
+
+  while (bodyLines.length && !bodyLines[0].trim()) bodyLines.shift();
+  while (bodyLines.length && normalizeComparableLine(bodyLines[0]) === comparableTitle) {
+    bodyLines.shift();
+    while (bodyLines.length && !bodyLines[0].trim()) bodyLines.shift();
+  }
+
+  const body = bodyLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const title = rawTitle.length > 120 ? rawTitle.slice(0, 120).trim() + '…' : rawTitle;
+
+  return { title, body };
+}
+
+function stripRepeatedTitleFromBody(title, body) {
+  const parsed = extractTitleAndBody([title || '', body || ''].filter(Boolean).join('\n'));
+  return parsed.body || String(body || '').trim();
+}
+
+function buildAutoTitleFromBody(body) {
+  return extractTitleAndBody(body).title;
+}
+
+function handleSaveBook() {
+  const rawBody = $('#inp-body').value.trim();
+  const audio = $('#inp-audio').value.trim();
+
+  if (!rawBody)  { showToast('⚠️ أدخل نص المقالة'); return; }
+
+  const parsed = extractTitleAndBody(rawBody);
+  const title = parsed.title || 'مقالة بدون عنوان';
+  const body = stripRepeatedTitleFromBody(parsed.title, parsed.body || rawBody);
+  $('#inp-title').value = title;
+
+  if (!body) { showToast('⚠️ لا يمكن حفظ عنوان فقط بدون محتوى'); return; }
+
+  addBook(title, body, audio);
+  $('#inp-title').value = '';
+  $('#inp-body').value  = '';
+  $('#inp-audio').value = '';
+  renderLibrary();
+  showToast('✅ تم الحفظ في المكتبة');
+}
+
+$('#btn-save').addEventListener('click', handleSaveBook);
+$('#btn-save').addEventListener('touchend', function(e) {
+  e.preventDefault();
+  handleSaveBook();
+}, { passive: false });
+
+// ═══════════════════════════════════════════════════════
+//  LIBRARY — delegate open/delete
+// ═══════════════════════════════════════════════════════
+$('#library-list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const action = btn.dataset.action;
+
+  if (action === 'open') {
+    openBook(id);
+  } else if (action === 'delete') {
+    if (confirm('هل تريد حذف هذه المقالة نهائياً؟')) {
+      deleteBook(id);
+      renderLibrary();
+      showToast('🗑️ تم الحذف');
+    }
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+//  BACK BUTTON
+// ═══════════════════════════════════════════════════════
+$('#btn-back').addEventListener('click', () => {
+  hideTooltip();
+  showScreen('screen-table');
+  renderLibrary();
+});
+
+// ═══════════════════════════════════════════════════════
+//  TEST CONNECTION
+// ═══════════════════════════════════════════════════════
+$('#btn-test').addEventListener('click', async () => {
+  const btn = $('#btn-test');
+  const result = $('#test-result');
+  btn.disabled = true;
+  result.className = 'test-result loading';
+  result.textContent = '⏳ جارٍ الاختبار…';
+
+  try {
+    const res = await fetch(resolveApiUrl('translate'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: 'hello',
+        source: 'en',
+        target: 'ar',
+        engine: getEngine()
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    result.className = 'test-result success';
+    result.textContent = `✅ hello → ${data.translatedText}`;
+  } catch (err) {
+    result.className = 'test-result error';
+    result.textContent = `❌ ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+//  HIDE TOOLTIP ON SCROLL
+// ═══════════════════════════════════════════════════════
+$('#read-scroll').addEventListener('scroll', () => {
+  if (tooltipVisible) hideTooltip();
+}, { passive: true });
+
+// ═══════════════════════════════════════════════════════
+//  SERVICE WORKER
+// ═══════════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(console.warn);
+  });
+}
+
+
+
+// ═══════════════════════════════════════════════════════
+//  RESPONSIVE VIEWPORT STABILITY
+// ═══════════════════════════════════════════════════════
+(function setupResponsiveViewport() {
+  let rafId = 0;
+
+  function applyKeyboardHeight() {
+    rafId = 0;
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    // ارتفاع الكيبورد = الفرق بين layout viewport وvisual viewport
+    const layoutH  = window.innerHeight;
+    const visualH  = Math.round(vv.height);
+    const kbHeight = Math.max(0, layoutH - visualH - Math.round(vv.offsetTop || 0));
+
+    document.documentElement.style.setProperty('--kb-h', kbHeight + 'px');
+
+    // إذا في كيبورد: scroll للـ focused element عشان يظهر فوقه
+    if (kbHeight > 50) {
+      requestAnimationFrame(() => {
+        const el = document.activeElement;
+        if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    }
+  }
+
+  function scheduleKeyboardHeight() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(applyKeyboardHeight);
+  }
+
+  function updateKeyboardState() {
+    const active = document.activeElement;
+    const keyboardField = active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
+    document.body.classList.toggle('keyboard-open', !!keyboardField);
+    document.documentElement.classList.toggle('keyboard-open', !!keyboardField);
+  }
+
+  document.addEventListener('focusin', () => {
+    updateKeyboardState();
+    // تأخير صغير عشان الكيبورد يكون ظهر قبل ما نحسب ارتفاعه
+    setTimeout(scheduleKeyboardHeight, 100);
+    setTimeout(scheduleKeyboardHeight, 350);
+  }, true);
+
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      updateKeyboardState();
+      document.documentElement.style.setProperty('--kb-h', '0px');
+      window.scrollTo(0, 0);
+      document.querySelectorAll('.scroll-area').forEach(el => {
+        el.style.paddingBottom = '';
+      });
+    }, 150);
+    setTimeout(() => {
+      document.documentElement.style.setProperty('--kb-h', '0px');
+      window.scrollTo(0, 0);
+    }, 420);
+  }, true);
+
+  // fallback لـ browsers بدون visualViewport
+  if (!window.visualViewport) {
+    window.addEventListener('resize', () => {
+      document.documentElement.style.setProperty('--kb-h', '0px');
+    }, { passive: true });
+    return;
+  }
+
+  window.visualViewport.addEventListener('resize',  scheduleKeyboardHeight, { passive: true });
+  window.visualViewport.addEventListener('scroll',  scheduleKeyboardHeight, { passive: true });
+  window.addEventListener('orientationchange', () => {
+    document.documentElement.style.setProperty('--kb-h', '0px');
+    setTimeout(scheduleKeyboardHeight, 200);
+  }, { passive: true });
+
+  applyKeyboardHeight();
+})();
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+renderLibrary();
+
+// Persist engine selection
+const engineSel = $('#mirror-select');
+const savedEngine = localStorage.getItem('preferred_engine');
+if (savedEngine) {
+  const opt = engineSel.querySelector(`option[value="${savedEngine}"]`);
+  if (opt) engineSel.value = savedEngine;
+}
+engineSel.addEventListener('change', () => {
+  localStorage.setItem('preferred_engine', engineSel.value);
+});
+
+</script>
+</body>
+</html>
